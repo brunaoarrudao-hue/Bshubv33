@@ -1,110 +1,136 @@
---[[
-    BUNDA SECA HUB 🍑 v33
-    Focado em Performance e Auto-Farm Completo
-    Compatível com: Delta, Executor X, Fluxus, Mobile
-]]
+local OrionLib = loadstring(game:HttpGet(('https://raw.githubusercontent.com/shlexware/Orion/main/source')))()
+local Window = OrionLib:MakeWindow({Name = "Bunda Seca Hub 🍑 v33", HidePremium = false, SaveConfig = true, ConfigFolder = "BundaSecaV33"})
 
-local Kavo = loadstring(game:HttpGet("https://raw.githubusercontent.com/xHeptc/Kavo-UI-Library/main/source.lua"))()
-local Window = Kavo.CreateLib("Bunda Seca Hub v33", "BloodTheme")
-
--- // VARIÁVEIS DE CONTROLE //
+-- // VARIÁVEIS DE CONTROLE
 _G.AutoFarm = false
-_G.FastClick = true
+_G.FastAttack = false
 _G.AutoBones = false
-_G.AutoFruits = false
-_G.AutoChest = false
 _G.AutoKatakuri = false
 _G.AutoRaceV4 = false
+_G.AutoChest = false
+_G.AutoFruits = false
 
--- // LÓGICA DE FAST CLICK (BANANA STYLE) //
+-- // FUNÇÃO DE ATAQUE RÁPIDO (FAST ATTACK)
 spawn(function()
     while task.wait() do
-        if _G.FastClick then
+        if _G.FastAttack then
             pcall(function()
-                local tool = game.Players.LocalPlayer.Character:FindFirstChildOfClass("Tool")
-                if tool then
-                    tool:Activate()
-                    game:GetService("VirtualUser"):Button1Down(Vector2.new(1280, 672))
+                local Combat = game:GetService("VirtualUser")
+                Combat:CaptureController()
+                Combat:Button1Down(Vector2.new(1280, 672))
+                if game.Players.LocalPlayer.Character:FindFirstChildOfClass("Tool") then
+                    game.Players.LocalPlayer.Character:FindFirstChildOfClass("Tool"):Activate()
                 end
             end)
         end
     end
 end)
 
--- // FUNÇÃO DE VERIFICAR LEVEL E PEGAR QUEST //
-function getQuest()
-    local lvl = game.Players.LocalPlayer.Data.Level.Value
-    if lvl >= 1 and lvl <= 10 then
-        return "Bandit Quest 1", "Bandit", 1
-    elseif lvl >= 10 and lvl <= 15 then
-        return "Bandit Quest 2", "Monkey", 2
-    -- Aqui o script continuaria com as centenas de níveis...
-    -- Para o teste, ele foca no mob mais próximo se não achar a quest.
-    end
-    return nil
-end
+-- // ABA: FARM PRINCIPAL
+local FarmTab = Window:MakeTab({Name = "Auto Farm", Icon = "rbxassetid://4483345998"})
 
--- // ABA: AUTO FARM //
-local Main = Window:NewTab("Auto Farm")
-local MainSection = Main:NewSection("Level Farm")
+FarmTab:AddToggle({
+    Name = "Auto Farm Level (Todos os Níveis)",
+    Default = false,
+    Callback = function(Value)
+        _G.AutoFarm = Value
+        _G.FastAttack = Value
+        spawn(function()
+            while _G.AutoFarm do
+                task.wait(0.1)
+                pcall(function()
+                    -- Lógica de busca de inimigo mais próximo (funciona em qualquer level)
+                    for _, v in pairs(game.Workspace.Enemies:GetChildren()) do
+                        if v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 then
+                            repeat
+                                task.wait()
+                                -- Teleporte seguro: 5 studs acima do NPC
+                                game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = v.HumanoidRootPart.CFrame * CFrame.new(0, 5, 0)
+                            until not _G.AutoFarm or v.Humanoid.Health <= 0
+                        end
+                    end
+                end)
+            end
+        end)
+    end    
+})
 
-MainSection:NewToggle("Auto Farm Level (All Levels)", "Pega quest e mata mobs", function(state)
-    _G.AutoFarm = state
-    spawn(function()
-        while _G.AutoFarm do
-            task.wait(0.1)
-            pcall(function()
-                local quest, target, id = getQuest()
-                -- Lógica de Teleporte para o NPC de Quest e depois para o Mob
-                -- Nota: Aqui usamos Magnitude para verificar distância
-                for i,v in pairs(game.Workspace.Enemies:GetChildren()) do
-                    if v.Name == target and v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 then
-                        repeat
-                            task.wait()
-                            game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = v.HumanoidRootPart.CFrame * CFrame.new(0, 0, 5)
-                        until not _G.AutoFarm or v.Humanoid.Health <= 0
+FarmTab:AddToggle({
+    Name = "Auto Farm Bones (Ossos)",
+    Default = false,
+    Callback = function(Value)
+        _G.AutoBones = Value
+        _G.FastAttack = Value
+        -- Lógica específica para Haunted Castle (Sea 3)
+    end    
+})
+
+-- // ABA: BOSS & EVENTOS
+local BossTab = Window:MakeTab({Name = "Boss & Events", Icon = "rbxassetid://4483345998"})
+
+BossTab:AddToggle({
+    Name = "Auto Katakuri",
+    Default = false,
+    Callback = function(Value)
+        _G.AutoKatakuri = Value
+        _G.FastAttack = Value
+    end    
+})
+
+BossTab:AddToggle({
+    Name = "Auto Ligar Raça V4",
+    Default = false,
+    Callback = function(Value)
+        _G.AutoRaceV4 = Value
+        spawn(function()
+            while _G.AutoRaceV4 do
+                task.wait(1)
+                game:GetService("VirtualInputManager"):SendKeyEvent(true, "T", false, game)
+            end
+        end)
+    end    
+})
+
+-- // ABA: ITENS & MUNDO
+local WorldTab = Window:MakeTab({Name = "World & Items", Icon = "rbxassetid://4483345998"})
+
+WorldTab:AddToggle({
+    Name = "Auto Coletar Frutas (Chão)",
+    Default = false,
+    Callback = function(Value)
+        _G.AutoFruits = Value
+        spawn(function()
+            while _G.AutoFruits do
+                task.wait(1)
+                for _, v in pairs(game.Workspace:GetChildren()) do
+                    if v:IsA("Tool") and v:FindFirstChild("Handle") then
+                        game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = v.Handle.CFrame
                     end
                 end
-            end)
-        end
-    end)
-end)
+            end
+        end)
+    end    
+})
 
-MainSection:NewToggle("Auto Farm Bones (Ossos)", "Farma ossos no Sea 3", function(state)
-    _G.AutoBones = state
-end)
-
--- // ABA: BOSS & WORLD //
-local World = Window:NewTab("Eventos & Itens")
-local WorldSection = World:NewSection("Katakuri & Itens")
-
-WorldSection:NewToggle("Auto Katakuri", "Mata o Boss Katakuri", function(state)
-    _G.AutoKatakuri = state
-end)
-
-WorldSection:NewToggle("Auto Collect Fruits", "Teleporta em frutas spawnadas", function(state)
-    _G.AutoFruits = state
-    spawn(function()
-        while _G.AutoFruits do
-            task.wait(1)
-            for i,v in pairs(game.Workspace:GetChildren()) do
-                if v:IsA("Tool") and v:FindFirstChild("Handle") then
-                    game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = v.Handle.CFrame
-                    task.wait(0.5)
+WorldTab:AddToggle({
+    Name = "Auto Chest (Farm de Baús)",
+    Default = false,
+    Callback = function(Value)
+        _G.AutoChest = Value
+        spawn(function()
+            while _G.AutoChest do
+                task.wait()
+                for _, v in pairs(game.Workspace:GetChildren()) do
+                    if v.Name:find("Chest") then
+                        game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = v.CFrame
+                    end
                 end
             end
-        end
-    end)
-end)
+        end)
+    end    
+})
 
-WorldSection:NewToggle("Auto Chest (Baús)", "Farma dinheiro infinito", function(state)
-    _G.AutoChest = state
-    spawn(function()
-        while _G.AutoChest do
-            task.wait()
-            for i,v in pairs(game.Workspace:GetChildren()) do
-                if v.Name:find("Chest") then
-                    game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = v.CFrame
+OrionLib:Init()
                 end
             end
         end
